@@ -2,7 +2,9 @@ package net.xolt.freecam.publish.platforms
 
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import masecla.modrinth4j.model.version.ProjectVersion.ProjectDependencyType
+import net.xolt.freecam.model.Environment
 import net.xolt.freecam.model.Relationship
 import net.xolt.freecam.test.ReleaseArtifactFixtures.testArtifact
 import kotlin.test.Test
@@ -45,5 +47,33 @@ class ModrinthExtensionsTest {
             "id1" to ProjectDependencyType.REQUIRED,
             "id2" to ProjectDependencyType.OPTIONAL,
         )
+    }
+
+    @Test
+    fun `maps a client environment to client_only`() {
+        val artifact = testArtifact(environments = setOf(Environment.CLIENT))
+
+        artifact.environments.toModrinth() shouldBe ModrinthVersionEnvironment.CLIENT_ONLY
+    }
+
+    @Test
+    fun `maps a server environment to server_only`() {
+        val artifact = testArtifact(environments = setOf(Environment.SERVER))
+
+        artifact.environments.toModrinth() shouldBe ModrinthVersionEnvironment.SERVER_ONLY
+    }
+
+    @Test
+    fun `maps client and server to client_and_server`() {
+        val artifact = testArtifact(environments = setOf(Environment.CLIENT, Environment.SERVER))
+
+        artifact.environments.toModrinth() shouldBe ModrinthVersionEnvironment.CLIENT_AND_SERVER
+    }
+
+    @Test
+    fun `returns null when there are no environments`() {
+        val artifact = testArtifact(environments = emptySet())
+
+        artifact.environments.toModrinth().shouldBeNull()
     }
 }
