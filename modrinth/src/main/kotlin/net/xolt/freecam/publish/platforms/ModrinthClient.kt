@@ -3,13 +3,13 @@ package net.xolt.freecam.publish.platforms
 import com.google.gson.GsonBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import masecla.modrinth4j.endpoints.version.CreateVersion
 import masecla.modrinth4j.main.ModrinthAPI
 import masecla.modrinth4j.model.version.FileHash
 import masecla.modrinth4j.model.version.ProjectVersion
 import net.xolt.freecam.publish.logging.Logger
 import net.xolt.freecam.publish.model.ModrinthConfig
 import net.xolt.freecam.publish.model.ReleaseArtifact
+import kotlin.io.path.inputStream
 
 internal class ModrinthClient(
     private val dryRun: Boolean,
@@ -42,25 +42,22 @@ internal class ModrinthClient(
     }
 
     suspend fun uploadVersion(spec: ReleaseArtifact) = uploadVersion {
-        projectId(projectId)
-        name(spec.displayName)
-        changelog(spec.releaseNotes)
-        versionNumber(spec.version)
-        versionType(spec.versionType.toModrinth())
-        loaders(spec.loaders.toList())
-        files(spec.artifact.toFile())
+        projectId = projectId
+        name = spec.displayName
+        changelog = spec.releaseNotes
+        versionNumber = spec.version
+        versionType = spec.versionType.toModrinth()
+        loaders = spec.loaders.toList()
+        environment = spec.environments.toModrinth()
+        fileNames = listOf(spec.artifact.fileName.toString())
+        fileStreams = listOf(spec.artifact.inputStream())
 
-        spec.modrinthGameVersions?.let {
-            gameVersions(it)
-        }
-
-        spec.modrinthRelationships?.let {
-            dependencies(it)
-        }
+        spec.modrinthGameVersions?.let { gameVersions = it }
+        spec.modrinthRelationships?.let { dependencies = it }
     }
 
-    private suspend fun uploadVersion(request: CreateVersion.CreateVersionRequest.CreateVersionRequestBuilder.() -> Unit) {
-        val request = CreateVersion.CreateVersionRequest.builder().apply(request).build()
+    private suspend fun uploadVersion(request: ModrinthCreateVersionRequest.() -> Unit) {
+        val request = ModrinthCreateVersionRequest().apply(request)
         if (dryRun) logger.info {
             val json = gson.toJson(request)
             "Would upload '${request.name}' to project '$projectId': $json"
