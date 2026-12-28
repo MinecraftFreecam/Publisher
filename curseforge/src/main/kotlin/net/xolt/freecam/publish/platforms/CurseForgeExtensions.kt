@@ -2,6 +2,7 @@ package net.xolt.freecam.publish.platforms
 
 import me.hypherionmc.curseupload.constants.CurseReleaseType
 import me.hypherionmc.curseupload.errors.InvalidCurseVersionException
+import net.xolt.freecam.model.Environment
 import net.xolt.freecam.model.ReleaseType
 import net.xolt.freecam.publish.logging.Logger
 import net.xolt.freecam.publish.model.ReleaseArtifact
@@ -21,7 +22,17 @@ internal fun ReleaseType.toCurseForge(): CurseReleaseType = when (this) {
 }
 
 internal val ReleaseArtifact.curseForgeEnvironments: List<String>
-    get() = environments.map { it.toString().lowercase() }
+    get() = when (environment) {
+        Environment.CLIENT_ONLY -> listOf("client")
+        Environment.SERVER_ONLY -> listOf("server")
+        Environment.DEDICATED_SERVER_ONLY -> listOf("server")
+        Environment.CLIENT_AND_SERVER -> listOf("client", "server")
+        Environment.SERVER_ONLY_CLIENT_OPTIONAL -> listOf("client", "server")
+        Environment.CLIENT_ONLY_SERVER_OPTIONAL -> listOf("client", "server")
+        Environment.CLIENT_OR_SERVER_PREFERS_BOTH -> listOf("client", "server")
+        Environment.CLIENT_OR_SERVER -> listOf("client", "server")
+        Environment.SINGLEPLAYER_ONLY -> listOf("client")
+    }
 
 internal val ReleaseArtifact.curseForgeJavaVersions: List<String>
     get() = javaVersions.map {

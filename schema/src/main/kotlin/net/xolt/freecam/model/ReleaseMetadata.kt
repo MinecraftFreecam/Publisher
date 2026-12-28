@@ -2,8 +2,7 @@ package net.xolt.freecam.model
 
 import io.github.z4kn4fein.semver.Version
 import io.github.z4kn4fein.semver.toVersion
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
+import kotlinx.serialization.*
 
 @Serializable
 data class ReleaseMetadata(
@@ -14,10 +13,13 @@ data class ReleaseMetadata(
     val versions: List<ProjectReleaseMetadata>,
 )
 
-@Serializable
+@OptIn(ExperimentalSerializationApi::class)
+@KeepGeneratedSerializer
+@Serializable(ProjectReleaseMetadataSerializer::class)
 data class ProjectReleaseMetadata(
     @SerialName("display_name") val displayName: String,
-    val environments: List<Environment> = listOf(Environment.CLIENT),
+    @EncodeDefault
+    val environment: Environment = Environment.CLIENT_ONLY,
     val loader: String,
     @SerialName("minecraft_version") val minecraft: String,
     val filename: String,

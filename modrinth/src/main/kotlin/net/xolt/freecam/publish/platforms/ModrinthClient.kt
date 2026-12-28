@@ -48,7 +48,7 @@ internal class ModrinthClient(
         versionNumber = spec.version
         versionType = spec.versionType.toModrinth()
         loaders = spec.loaders.toList()
-        environment = spec.environments.toModrinth()
+        environment = spec.environment.toModrinth()
         fileNames = listOf(spec.artifact.fileName.toString())
         fileStreams = listOf(spec.artifact.inputStream())
 

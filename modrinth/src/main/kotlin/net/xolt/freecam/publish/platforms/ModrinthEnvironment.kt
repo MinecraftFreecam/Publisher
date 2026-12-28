@@ -1,6 +1,7 @@
 package net.xolt.freecam.publish.platforms
 
 import com.google.gson.annotations.SerializedName
+import net.xolt.freecam.model.Environment
 
 /**
  * The Modrinth API representation of the environment a project or version supports.
@@ -108,4 +109,16 @@ internal enum class ModrinthEnvironment {
      */
     @SerializedName("singleplayer_only")
     SINGLEPLAYER_ONLY,
+}
+
+internal fun Environment.toModrinth() = when (this) {
+    Environment.CLIENT_ONLY -> ModrinthEnvironment.CLIENT_ONLY
+    Environment.SERVER_ONLY -> ModrinthEnvironment.SERVER_ONLY
+    Environment.DEDICATED_SERVER_ONLY -> ModrinthEnvironment.DEDICATED_SERVER_ONLY
+    Environment.CLIENT_AND_SERVER -> ModrinthEnvironment.CLIENT_AND_SERVER
+    Environment.SERVER_ONLY_CLIENT_OPTIONAL -> ModrinthEnvironment.SERVER_ONLY_CLIENT_OPTIONAL
+    Environment.CLIENT_ONLY_SERVER_OPTIONAL -> ModrinthEnvironment.CLIENT_ONLY_SERVER_OPTIONAL
+    Environment.CLIENT_OR_SERVER_PREFERS_BOTH -> ModrinthEnvironment.CLIENT_OR_SERVER_PREFERS_BOTH
+    Environment.CLIENT_OR_SERVER -> ModrinthEnvironment.CLIENT_OR_SERVER
+    Environment.SINGLEPLAYER_ONLY -> ModrinthEnvironment.SINGLEPLAYER_ONLY
 }

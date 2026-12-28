@@ -1,5 +1,6 @@
 package net.xolt.freecam.publish.platforms
 
+import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.matchers.collections.shouldContainExactly
 import net.xolt.freecam.model.Environment
@@ -52,9 +53,23 @@ class CurseForgeExtensionsTest {
     }
 
     @Test
-    fun `maps environments to lowercase`() {
-        val artifact = testArtifact(environments = setOf(Environment.CLIENT, Environment.SERVER))
+    fun `maps to the correct environment slugs`() {
+        assertSoftly(Environment.entries) {
+            forEach { environment ->
+                val artifact = testArtifact(environment = environment)
 
-        artifact.curseForgeEnvironments shouldContainExactly listOf("client", "server")
+                artifact.curseForgeEnvironments shouldContainExactly when (environment) {
+                    Environment.CLIENT_ONLY -> listOf("client")
+                    Environment.SERVER_ONLY -> listOf("server")
+                    Environment.DEDICATED_SERVER_ONLY -> listOf("server")
+                    Environment.CLIENT_AND_SERVER -> listOf("client", "server")
+                    Environment.SERVER_ONLY_CLIENT_OPTIONAL -> listOf("client", "server")
+                    Environment.CLIENT_ONLY_SERVER_OPTIONAL -> listOf("client", "server")
+                    Environment.CLIENT_OR_SERVER_PREFERS_BOTH -> listOf("client", "server")
+                    Environment.CLIENT_OR_SERVER -> listOf("client", "server")
+                    Environment.SINGLEPLAYER_ONLY -> listOf("client")
+                }
+            }
+        }
     }
 }
