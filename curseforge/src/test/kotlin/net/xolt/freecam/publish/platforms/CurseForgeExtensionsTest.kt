@@ -3,7 +3,11 @@ package net.xolt.freecam.publish.platforms
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.shouldBe
+import me.hypherionmc.curseupload.constants.CurseReleaseType
 import net.xolt.freecam.model.Environment
+import net.xolt.freecam.model.ReleaseType
 import net.xolt.freecam.test.ReleaseArtifactFixtures.testArtifact
 import kotlin.test.Test
 
@@ -50,6 +54,23 @@ class CurseForgeExtensionsTest {
         artifact.curseForgeMinecraftVersions shouldContainExactly listOf(
             "1.21-snapshot",
         )
+    }
+
+    @Test
+    fun `maps release types`() {
+        val expected = mapOf(
+            ReleaseType.RELEASE to CurseReleaseType.RELEASE,
+            ReleaseType.RELEASE_CANDIDATE to CurseReleaseType.BETA,
+            ReleaseType.BETA to CurseReleaseType.BETA,
+            ReleaseType.ALPHA to CurseReleaseType.ALPHA,
+        )
+
+        assertSoftly(expected) {
+            keys shouldContainExactlyInAnyOrder ReleaseType.entries
+            forEach { (input, output) ->
+                input.toCurseForge() shouldBe output
+            }
+        }
     }
 
     @Test

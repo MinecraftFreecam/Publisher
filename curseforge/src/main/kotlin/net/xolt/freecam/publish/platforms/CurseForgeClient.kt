@@ -16,6 +16,9 @@ internal class CurseForgeClient(
     private val projectId: Long,
     private val api: CurseUploadApi,
     private val logger: Logger,
+    private val artifactFactory: (artifact: File, projectId: Long) -> CurseArtifact = { artifact, projectId ->
+        CurseArtifact(artifact, projectId)
+    },
 ) {
 
     constructor(
@@ -61,7 +64,7 @@ internal class CurseForgeClient(
      }
 
     suspend fun uploadFile(file: File, builder: CurseArtifact.() -> Unit) {
-        val artifact = CurseArtifact(file, projectId).apply(builder)
+        val artifact = artifactFactory(file, projectId).apply(builder)
         withContext(Dispatchers.IO) { api.upload(artifact) }
     }
 }
