@@ -31,7 +31,7 @@ object MetadataFixtures {
 
     fun testProjectMetadata(
         displayName: String = "Fake Project",
-        environments: List<Environment> = listOf(Environment.CLIENT),
+        environment: Environment = Environment.CLIENT_ONLY,
         loader: String = "fabric",
         minecraft: String = "26.1",
         filename: String = "a.jar",
@@ -40,7 +40,7 @@ object MetadataFixtures {
         relationships: List<Relationship> = emptyList(),
     ) = ProjectReleaseMetadata(
         displayName = displayName,
-        environments = environments,
+        environment = environment,
         loader = loader,
         minecraft = minecraft,
         filename = filename,

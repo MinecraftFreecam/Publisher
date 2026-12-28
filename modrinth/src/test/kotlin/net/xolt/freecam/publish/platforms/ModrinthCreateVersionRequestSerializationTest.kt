@@ -3,8 +3,11 @@ package net.xolt.freecam.publish.platforms
 import com.google.gson.FieldNamingPolicy
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
+import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import net.xolt.freecam.model.Environment
 import kotlin.test.Test
 
 /**
@@ -22,7 +25,7 @@ class ModrinthCreateVersionRequestSerializationTest {
             name = "test-mod"
             versionNumber = "1.2.3"
             changelog = "Some changes"
-            environment = ModrinthVersionEnvironment.CLIENT_ONLY
+            environment = ModrinthEnvironment.CLIENT_ONLY
         }
 
         val json: JsonObject = gson.toJsonTree(request).asJsonObject
@@ -51,7 +54,7 @@ class ModrinthCreateVersionRequestSerializationTest {
         val request = ModrinthCreateVersionRequest().apply {
             name = "test-mod"
             versionNumber = "1.2.3"
-            environment = ModrinthVersionEnvironment.SERVER_ONLY
+            environment = ModrinthEnvironment.SERVER_ONLY
         }
 
         val json: JsonObject = gson.toJsonTree(request).asJsonObject
@@ -64,11 +67,38 @@ class ModrinthCreateVersionRequestSerializationTest {
         val request = ModrinthCreateVersionRequest().apply {
             name = "test-mod"
             versionNumber = "1.2.3"
-            environment = ModrinthVersionEnvironment.CLIENT_AND_SERVER
+            environment = ModrinthEnvironment.CLIENT_AND_SERVER
         }
 
         val json: JsonObject = gson.toJsonTree(request).asJsonObject
 
         json["environment"].asString shouldBe "client_and_server"
+    }
+
+    @Test
+    fun `serializes environments using correct Modrinth API slugs`() {
+        val expected = mapOf(
+            Environment.CLIENT_ONLY to "client_only",
+            Environment.SERVER_ONLY to "server_only",
+            Environment.DEDICATED_SERVER_ONLY to "dedicated_server_only",
+            Environment.CLIENT_AND_SERVER to "client_and_server",
+            Environment.SERVER_ONLY_CLIENT_OPTIONAL to "server_only_client_optional",
+            Environment.CLIENT_ONLY_SERVER_OPTIONAL to "client_only_server_optional",
+            Environment.CLIENT_OR_SERVER_PREFERS_BOTH to "client_or_server_prefers_both",
+            Environment.CLIENT_OR_SERVER to "client_or_server",
+            Environment.SINGLEPLAYER_ONLY to "singleplayer_only",
+        )
+
+        assertSoftly(expected) {
+            keys shouldContainExactlyInAnyOrder  Environment.entries
+
+            forEach { (input, expected) ->
+                val request = ModrinthCreateVersionRequest().apply {
+                    environment = input.toModrinth()
+                }
+
+                gson.toJsonTree(request).asJsonObject["environment"].asString shouldBe expected
+            }
+        }
     }
 }
