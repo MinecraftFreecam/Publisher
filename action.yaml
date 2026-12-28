@@ -10,6 +10,10 @@ inputs:
     description: Version to install, without a leading "v" (defaults to the version in gradle.properties)
     required: false
     default: ''
+  fallback_to_latest:
+    description: Fall back to the latest release when the requested version has no release
+    required: false
+    default: 'false'
   github_token:
     description: GitHub token (defaults to GITHUB_TOKEN)
     required: false
@@ -29,6 +33,8 @@ runs:
       id: install
       shell: python
       env:
+        FALLBACK_TO_LATEST: ${{ inputs.fallback_to_latest }}
+        GITHUB_TOKEN: ${{ inputs.github_token || github.token }}
         INSTALL_TO_PATH: ${{ inputs.install_to_path }}
         VERSION: ${{ inputs.version }}
       run: |

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import sys
@@ -33,9 +34,12 @@ class FakeOpener:
     def __init__(self, responses: dict[str, bytes | Exception]) -> None:
         self.responses = responses
         self.urls: list[str] = []
+        self.requests: list[object] = []
 
-    def __call__(self, url: str, timeout: int = 30) -> FakeResponse:
+    def __call__(self, request: object, timeout: int = 30) -> FakeResponse:
+        url = getattr(request, "full_url", str(request))
         self.urls.append(url)
+        self.requests.append(request)
         response = self.responses[url]
         if isinstance(response, Exception):
             raise response
@@ -125,6 +129,87 @@ class VersionFileTest(unittest.TestCase):
             actual = setup_publisher.requested_version(env, cwd=root)
 
             self.assertEqual(actual, "2.0.0")
+
+
+class ResolveVersionTest(unittest.TestCase):
+    requested = "2.0.0"
+    latest = "1.2.3"
+
+    def tag_url(self) -> str:
+        return f"{setup_publisher.RELEASE_API_BASE}/tags/v{self.requested}"
+
+    def latest_url(self) -> str:
+        return f"{setup_publisher.RELEASE_API_BASE}/latest"
+
+    def test_uses_requested_version_when_release_exists(self) -> None:
+        opener = FakeOpener({self.tag_url(): b"{}"})
+        env = {
+            "VERSION": self.requested,
+            "FALLBACK_TO_LATEST": "true",
+        }
+
+        version = setup_publisher.resolve_version(env, opener=opener)
+
+        self.assertEqual(version, self.requested)
+        self.assertEqual(opener.urls, [self.tag_url()])
+
+    def test_falls_back_to_latest_with_warning_when_release_missing(self) -> None:
+        opener = FakeOpener(
+            {
+                self.tag_url(): http_error(self.tag_url(), 404),
+                self.latest_url(): f'{{"tag_name":"v{self.latest}"}}'.encode(),
+            }
+        )
+        env = {
+            "VERSION": self.requested,
+            "FALLBACK_TO_LATEST": "true",
+            "GITHUB_TOKEN": "token",
+        }
+        stderr = io.StringIO()
+
+        with contextlib.redirect_stderr(stderr):
+            version = setup_publisher.resolve_version(env, opener=opener)
+
+        self.assertEqual(version, self.latest)
+        self.assertIn("::warning::", stderr.getvalue())
+        self.assertIn(self.requested, stderr.getvalue())
+        self.assertIn(self.latest, stderr.getvalue())
+        self.assertEqual(opener.urls, [self.tag_url(), self.latest_url()])
+        tag_request = opener.requests[0]
+        self.assertEqual(
+            tag_request.get_header("Authorization"),
+            "Bearer token",
+        )
+
+    def test_does_not_check_releases_when_fallback_disabled(self) -> None:
+        opener = FakeOpener({})
+        env = {
+            "VERSION": self.requested,
+            "FALLBACK_TO_LATEST": "false",
+        }
+
+        version = setup_publisher.resolve_version(env, opener=opener)
+
+        self.assertEqual(version, self.requested)
+        self.assertEqual(opener.urls, [])
+
+    def test_release_check_error_does_not_fall_back(self) -> None:
+        opener = FakeOpener(
+            {
+                self.tag_url(): http_error(self.tag_url(), 500),
+                self.latest_url(): f'{{"tag_name":"v{self.latest}"}}'.encode(),
+            }
+        )
+        env = {
+            "VERSION": self.requested,
+            "FALLBACK_TO_LATEST": "true",
+        }
+
+        with self.assertRaisesRegex(
+            setup_publisher.SetupError,
+            "Failed to check release v2.0.0 \\(HTTP 500\\)",
+        ):
+            setup_publisher.resolve_version(env, opener=opener)
 
 
 class DownloadReleaseTest(unittest.TestCase):

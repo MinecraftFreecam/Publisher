@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sys
 import tarfile
@@ -10,10 +11,11 @@ import tempfile
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 REPOSITORY = "MinecraftFreecam/Publisher"
 RELEASE_DOWNLOAD_BASE = f"https://github.com/{REPOSITORY}/releases/download"
+RELEASE_API_BASE = f"https://api.github.com/repos/{REPOSITORY}/releases"
 
 Opener = Callable[..., object]
 
@@ -68,6 +70,76 @@ def requested_version(
         cwd or Path.cwd(),
     )
     return read_version(version_file)
+
+
+def github_api_request(url: str, token: str | None = None) -> Request:
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "freecam-publish-setup-action",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return Request(url, headers=headers)
+
+
+def release_exists(
+    version: str,
+    opener: Opener,
+    token: str | None = None,
+) -> bool:
+    url = f"{RELEASE_API_BASE}/tags/v{version}"
+    try:
+        with opener(github_api_request(url, token), timeout=30):
+            return True
+    except HTTPError as e:
+        if e.code == 404:
+            return False
+        raise SetupError(f"Failed to check release v{version} (HTTP {e.code})") from e
+    except URLError as e:
+        raise SetupError(f"Failed to check release v{version}: {e.reason}") from e
+
+
+def latest_release_version(
+    opener: Opener,
+    token: str | None = None,
+) -> str:
+    url = f"{RELEASE_API_BASE}/latest"
+    try:
+        with opener(github_api_request(url, token), timeout=30) as response:
+            data = json.loads(response.read().decode())
+    except HTTPError as e:
+        raise SetupError(f"Failed to resolve latest release (HTTP {e.code})") from e
+    except URLError as e:
+        raise SetupError(f"Failed to resolve latest release: {e.reason}") from e
+
+    tag = str(data.get("tag_name", "")).strip()
+    if not tag:
+        raise SetupError("Latest release has no tag")
+    return tag.removeprefix("v")
+
+
+def resolve_version(
+    env: Mapping[str, str],
+    opener: Opener | None = None,
+    cwd: Path | None = None,
+) -> str:
+    requested = requested_version(env, cwd=cwd)
+    if env.get("FALLBACK_TO_LATEST", "false").strip().lower() != "true":
+        return requested
+
+    opener = opener or urlopen
+    token = env.get("GITHUB_TOKEN") or None
+    if release_exists(requested, opener, token):
+        return requested
+
+    latest = latest_release_version(opener, token)
+    print(
+        f"::warning::Release v{requested} not found; "
+        f"falling back to latest release v{latest}",
+        file=sys.stderr,
+    )
+    return latest
 
 
 def archive_name(version: str) -> str:
@@ -178,7 +250,7 @@ def append_key_values(path: Path, values: Mapping[str, str]) -> None:
 
 
 def run(env: Mapping[str, str], opener: Opener | None = None) -> None:
-    version = requested_version(env)
+    version = resolve_version(env, opener=opener)
 
     work_dir = Path(tempfile.mkdtemp())
     _, archive_path = download_release(version, work_dir, opener=opener)
