@@ -42,7 +42,7 @@ internal class ModrinthClient(
     }
 
     suspend fun uploadVersion(spec: ReleaseArtifact) = uploadVersion {
-        projectId = projectId
+        projectId = this@ModrinthClient.projectId
         name = spec.displayName
         changelog = spec.releaseNotes
         versionNumber = spec.version
