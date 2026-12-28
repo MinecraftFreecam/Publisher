@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - action.yaml
+      - action/**
       - gradle.properties
 
 # Group workflow runs by ref.
@@ -19,6 +20,26 @@ defaults:
     shell: bash
 
 jobs:
+  test-script:
+    name: Script
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout action
+        uses: actions/checkout@v7
+
+      - name: Lint script
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          src: "./action"
+
+      - name: Run script tests
+        run: python3 -m unittest discover -s action -p 'test_*.py' -v
+
   test-setup-action:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -42,12 +63,15 @@ jobs:
           path: setup-publisher
           sparse-checkout: |
             action.yaml
+            action/
             gradle.properties
           sparse-checkout-cone-mode: false
 
       - name: Run setup-publisher
         id: setup
         uses: ./setup-publisher
+        with:
+          fallback_to_latest: true
 
       - name: Check outputs
         env:
