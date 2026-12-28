@@ -100,6 +100,32 @@ class VersionFileTest(unittest.TestCase):
             ):
                 setup_publisher.find_version_file(str(root), root)
 
+    def test_requested_version_prefers_input(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "gradle.properties").write_text("version=2.0.0\n")
+            env = {
+                "VERSION": " 1.2.3 ",
+                "GITHUB_ACTION_PATH": str(root),
+            }
+
+            actual = setup_publisher.requested_version(env, cwd=root)
+
+            self.assertEqual(actual, "1.2.3")
+
+    def test_requested_version_reads_properties_without_input(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "gradle.properties").write_text("version=2.0.0\n")
+            env = {
+                "VERSION": "",
+                "GITHUB_ACTION_PATH": str(root),
+            }
+
+            actual = setup_publisher.requested_version(env, cwd=root)
+
+            self.assertEqual(actual, "2.0.0")
+
 
 class DownloadReleaseTest(unittest.TestCase):
     version = "1.2.3"

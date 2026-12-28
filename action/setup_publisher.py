@@ -55,6 +55,21 @@ def read_version(path: Path) -> str:
     return parse_version(path.read_text())
 
 
+def requested_version(
+    env: Mapping[str, str],
+    cwd: Path | None = None,
+) -> str:
+    version = env.get("VERSION", "").strip()
+    if version:
+        return version
+
+    version_file = find_version_file(
+        env.get("GITHUB_ACTION_PATH"),
+        cwd or Path.cwd(),
+    )
+    return read_version(version_file)
+
+
 def archive_name(version: str) -> str:
     return f"freecam-publish-{version}.tar.gz"
 
@@ -163,8 +178,7 @@ def append_key_values(path: Path, values: Mapping[str, str]) -> None:
 
 
 def run(env: Mapping[str, str], opener: Opener | None = None) -> None:
-    version_file = find_version_file(env.get("GITHUB_ACTION_PATH"), Path.cwd())
-    version = read_version(version_file)
+    version = requested_version(env)
 
     work_dir = Path(tempfile.mkdtemp())
     _, archive_path = download_release(version, work_dir, opener=opener)

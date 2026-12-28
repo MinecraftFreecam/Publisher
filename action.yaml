@@ -6,6 +6,10 @@ inputs:
     description: Add the executables to the PATH
     required: true
     default: 'true'
+  version:
+    description: Version to install, without a leading "v" (defaults to the version in gradle.properties)
+    required: false
+    default: ''
   github_token:
     description: GitHub token (defaults to GITHUB_TOKEN)
     required: false
@@ -26,6 +30,7 @@ runs:
       shell: python
       env:
         INSTALL_TO_PATH: ${{ inputs.install_to_path }}
+        VERSION: ${{ inputs.version }}
       run: |
         import os
         import sys
