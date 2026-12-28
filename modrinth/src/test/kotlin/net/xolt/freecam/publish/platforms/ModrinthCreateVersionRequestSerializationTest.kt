@@ -22,7 +22,7 @@ class ModrinthCreateVersionRequestSerializationTest {
             name = "test-mod"
             versionNumber = "1.2.3"
             changelog = "Some changes"
-            environment = ModrinthVersionEnvironment.CLIENT_ONLY
+            environment = ModrinthEnvironment.CLIENT_ONLY
         }
 
         val json: JsonObject = gson.toJsonTree(request).asJsonObject
@@ -51,7 +51,7 @@ class ModrinthCreateVersionRequestSerializationTest {
         val request = ModrinthCreateVersionRequest().apply {
             name = "test-mod"
             versionNumber = "1.2.3"
-            environment = ModrinthVersionEnvironment.SERVER_ONLY
+            environment = ModrinthEnvironment.SERVER_ONLY
         }
 
         val json: JsonObject = gson.toJsonTree(request).asJsonObject
@@ -64,7 +64,7 @@ class ModrinthCreateVersionRequestSerializationTest {
         val request = ModrinthCreateVersionRequest().apply {
             name = "test-mod"
             versionNumber = "1.2.3"
-            environment = ModrinthVersionEnvironment.CLIENT_AND_SERVER
+            environment = ModrinthEnvironment.CLIENT_AND_SERVER
         }
 
         val json: JsonObject = gson.toJsonTree(request).asJsonObject

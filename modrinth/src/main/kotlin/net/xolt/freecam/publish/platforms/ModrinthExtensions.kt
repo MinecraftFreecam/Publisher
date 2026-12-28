@@ -57,14 +57,14 @@ internal val ReleaseArtifact.modrinthRelationships: List<ProjectVersion.ProjectD
             }
         }
 
-internal fun Iterable<Environment>.toModrinth(): ModrinthVersionEnvironment? {
+internal fun Iterable<Environment>.toModrinth(): ModrinthEnvironment? {
     val envs = toSet()
     return when {
         envs.isEmpty() -> null
         Environment.CLIENT in envs && Environment.SERVER in envs ->
-            ModrinthVersionEnvironment.CLIENT_AND_SERVER
-        Environment.CLIENT in envs -> ModrinthVersionEnvironment.CLIENT_ONLY
-        Environment.SERVER in envs -> ModrinthVersionEnvironment.SERVER_ONLY
+            ModrinthEnvironment.CLIENT_AND_SERVER
+        Environment.CLIENT in envs -> ModrinthEnvironment.CLIENT_ONLY
+        Environment.SERVER in envs -> ModrinthEnvironment.SERVER_ONLY
         else -> error("Unknown environment: $envs")
         // TODO: Environment schema currently cannot express things like client_only_server_optional
     }

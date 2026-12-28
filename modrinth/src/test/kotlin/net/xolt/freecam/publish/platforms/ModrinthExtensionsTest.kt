@@ -53,21 +53,21 @@ class ModrinthExtensionsTest {
     fun `maps a client environment to client_only`() {
         val artifact = testArtifact(environments = setOf(Environment.CLIENT))
 
-        artifact.environments.toModrinth() shouldBe ModrinthVersionEnvironment.CLIENT_ONLY
+        artifact.environments.toModrinth() shouldBe ModrinthEnvironment.CLIENT_ONLY
     }
 
     @Test
     fun `maps a server environment to server_only`() {
         val artifact = testArtifact(environments = setOf(Environment.SERVER))
 
-        artifact.environments.toModrinth() shouldBe ModrinthVersionEnvironment.SERVER_ONLY
+        artifact.environments.toModrinth() shouldBe ModrinthEnvironment.SERVER_ONLY
     }
 
     @Test
     fun `maps client and server to client_and_server`() {
         val artifact = testArtifact(environments = setOf(Environment.CLIENT, Environment.SERVER))
 
-        artifact.environments.toModrinth() shouldBe ModrinthVersionEnvironment.CLIENT_AND_SERVER
+        artifact.environments.toModrinth() shouldBe ModrinthEnvironment.CLIENT_AND_SERVER
     }
 
     @Test
