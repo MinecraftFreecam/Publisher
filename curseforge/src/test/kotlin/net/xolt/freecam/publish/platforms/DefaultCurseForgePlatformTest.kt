@@ -20,6 +20,39 @@ class DefaultCurseForgePlatformTest {
     ) = InvalidCurseVersionException.of(invalidVersions, validVersions)
 
     @Test
+    fun `uploads each artifact without retrying`() = runTest {
+        val artifacts = listOf(
+            testArtifact(displayName = "First release"),
+            testArtifact(displayName = "Second release"),
+        )
+
+        val client = mockk<CurseForgeClient> {
+            coEvery { uploadFile(any(), excludeVersions = emptySet()) } just runs
+        }
+
+        val platform = DefaultCurseForgePlatform(
+            dryRun = false,
+            config = mockk<CurseForgeConfig>(),
+            logger = TestLogger(),
+            client = client,
+        )
+
+        platform.publishRelease(
+            metadata = mockk<ReleaseMetadata>(),
+            artifacts = artifacts,
+        )
+
+        artifacts.forEach { artifact ->
+            coVerify(exactly = 1) {
+                client.uploadFile(artifact, excludeVersions = emptySet())
+            }
+        }
+        coVerify(exactly = artifacts.size) {
+            client.uploadFile(any(), excludeVersions = any())
+        }
+    }
+
+    @Test
     fun `retries upload when all invalid versions are snapshots`() = runTest {
         val artifact = testArtifact()
 

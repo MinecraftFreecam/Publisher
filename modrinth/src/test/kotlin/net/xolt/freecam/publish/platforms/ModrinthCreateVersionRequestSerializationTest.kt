@@ -5,9 +5,11 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import net.xolt.freecam.model.Environment
+import java.io.ByteArrayInputStream
 import kotlin.test.Test
 
 /**
@@ -19,29 +21,35 @@ class ModrinthCreateVersionRequestSerializationTest {
 
     private val gson = GsonBuilder().setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES).create()
 
-    @Test
-    fun `emits environment under environment key with the api value`() {
-        val request = ModrinthCreateVersionRequest().apply {
+    private fun createRequest(environment: ModrinthEnvironment? = null) =
+        ModrinthCreateVersionRequest().apply {
+            projectId = "test-project"
             name = "test-mod"
             versionNumber = "1.2.3"
             changelog = "Some changes"
-            environment = ModrinthEnvironment.CLIENT_ONLY
+            loaders = listOf("fabric")
+            fileNames = listOf("test-mod.jar")
+            fileStreams = listOf(ByteArrayInputStream(byteArrayOf()))
+            environment?.let { this.environment = it }
         }
+
+    @Test
+    fun `emits environment under environment key with the api value`() {
+        val request = createRequest(ModrinthEnvironment.CLIENT_ONLY)
 
         val json: JsonObject = gson.toJsonTree(request).asJsonObject
 
+        json["project_id"].asString shouldBe "test-project"
         json["name"].asString shouldBe "test-mod"
         json["version_number"].asString shouldBe "1.2.3"
         json["changelog"].asString shouldBe "Some changes"
+        json["loaders"].asJsonArray.map { it.asString } shouldContainExactly listOf("fabric")
         json["environment"].asString shouldBe "client_only"
     }
 
     @Test
     fun `omits environment when not set`() {
-        val request = ModrinthCreateVersionRequest().apply {
-            name = "test-mod"
-            versionNumber = "1.2.3"
-        }
+        val request = createRequest()
 
         val json: JsonObject = gson.toJsonTree(request).asJsonObject
 
@@ -51,11 +59,7 @@ class ModrinthCreateVersionRequestSerializationTest {
 
     @Test
     fun `emits server_only for the server environment`() {
-        val request = ModrinthCreateVersionRequest().apply {
-            name = "test-mod"
-            versionNumber = "1.2.3"
-            environment = ModrinthEnvironment.SERVER_ONLY
-        }
+        val request = createRequest(ModrinthEnvironment.SERVER_ONLY)
 
         val json: JsonObject = gson.toJsonTree(request).asJsonObject
 
@@ -64,11 +68,7 @@ class ModrinthCreateVersionRequestSerializationTest {
 
     @Test
     fun `emits client_and_server for the combined environment`() {
-        val request = ModrinthCreateVersionRequest().apply {
-            name = "test-mod"
-            versionNumber = "1.2.3"
-            environment = ModrinthEnvironment.CLIENT_AND_SERVER
-        }
+        val request = createRequest(ModrinthEnvironment.CLIENT_AND_SERVER)
 
         val json: JsonObject = gson.toJsonTree(request).asJsonObject
 
@@ -93,9 +93,7 @@ class ModrinthCreateVersionRequestSerializationTest {
             keys shouldContainExactlyInAnyOrder  Environment.entries
 
             forEach { (input, expected) ->
-                val request = ModrinthCreateVersionRequest().apply {
-                    environment = input.toModrinth()
-                }
+                val request = createRequest(input.toModrinth())
 
                 gson.toJsonTree(request).asJsonObject["environment"].asString shouldBe expected
             }
